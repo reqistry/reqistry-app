@@ -10,6 +10,8 @@ import 'package:api_scout/app/data/models/api_detail.dart';
 import 'package:api_scout/app/data/models/bookmark_item.dart';
 import 'package:api_scout/app/data/models/api_report_result.dart';
 import 'package:api_scout/app/data/models/project.dart';
+import 'package:api_scout/app/data/models/passport_payload.dart';
+import 'package:api_scout/app/services/fetch_api/remote_service.dart';
 import 'package:api_scout/app/modules/views/api_detail_view/widgets/api_detail_actions.dart';
 import 'package:api_scout/app/modules/views/api_detail_view/widgets/api_detail_sections.dart';
 import 'package:api_scout/app/modules/views/api_detail_view/widgets/api_detail_showcase.dart';
@@ -40,7 +42,14 @@ import 'package:go_router/go_router.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-enum _OverflowAction { addToProject, useAgent, share, homepage, report }
+enum _OverflowAction {
+  addToProject,
+  useAgent,
+  share,
+  sharePassport,
+  homepage,
+  report
+}
 
 /// Shows a one-time submit-API nudge after the user opens
 /// [_nudgeVisitThreshold] API detail screens.
@@ -200,6 +209,13 @@ class _ApiDetailViewState extends State<ApiDetailView> {
                         child: DetailMenuItem(
                           icon: PhosphorIconsRegular.shareNetwork,
                           label: l10n.actionShare,
+                        ),
+                      ),
+                      PopupMenuItem(
+                        value: _OverflowAction.sharePassport,
+                        child: DetailMenuItem(
+                          icon: PhosphorIconsRegular.identificationCard,
+                          label: l10n.actionSharePassport,
                         ),
                       ),
                       if (detail.links.homepageUrl != null)
@@ -480,6 +496,25 @@ class _ApiDetailViewState extends State<ApiDetailView> {
     }
   }
 
+  Future<void> _sharePassport(ApiDetail detail) async {
+    final l10n = AppLocalizations.of(context)!;
+    try {
+      final link = await RemoteService.createPassport(
+        buildPassportPayload(detail),
+        l10n: l10n,
+      );
+      if (!mounted) return;
+      final url = 'https://reqistry.dev${link.path}';
+      await ShareService.instance.shareText(url);
+      _track('api_passport_shared', detail);
+      if (mounted) _message(l10n.passportShared, url, false);
+    } catch (_) {
+      if (mounted) {
+        _message(l10n.stateError, l10n.passportShareFailed, true);
+      }
+    }
+  }
+
   Future<void> _openExternal(Uri uri, {bool docs = false}) async {
     final detail = _detail(context);
     final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
@@ -504,6 +539,9 @@ class _ApiDetailViewState extends State<ApiDetailView> {
         return;
       case _OverflowAction.share:
         _share(detail);
+        return;
+      case _OverflowAction.sharePassport:
+        _sharePassport(detail);
         return;
       case _OverflowAction.homepage:
         final homepage = detail.links.homepageUrl;

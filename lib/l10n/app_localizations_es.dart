@@ -2033,6 +2033,52 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String agentUsageSummary(int used, int active) {
+    return '$used llamadas hoy · $active claves activas';
+  }
+
+  @override
+  String get agentUsageUnlimited => 'Cuota total: política de plan ilimitado';
+
+  @override
+  String agentUsageQuotaTotal(int quota) {
+    return 'Cuota total: $quota llamadas/día';
+  }
+
+  @override
+  String get catalogStatsTitle => 'PANORAMA DEL CATÁLOGO';
+
+  @override
+  String catalogStatsLine(int published, int alive) {
+    return '$published publicados · $alive última prueba superada';
+  }
+
+  @override
+  String get alertsTitle => 'ALERTAS PARA TI';
+
+  @override
+  String get alertsEmpty => 'Sin alertas en los últimos 7 días.';
+
+  @override
+  String get alertsReasonSaved => 'API guardada';
+
+  @override
+  String get alertsReasonProject => 'En un proyecto';
+
+  @override
+  String get alertsReasonWatch => 'Vigilada';
+
+  @override
+  String get actionSharePassport => 'Compartir pasaporte de decisión';
+
+  @override
+  String get passportShared => 'Enlace del pasaporte listo';
+
+  @override
+  String get passportShareFailed =>
+      'No se pudo crear el enlace del pasaporte. Revisa tu conexión e inténtalo de nuevo.';
+
+  @override
   String get agentKeyRevokeTitle => '¿Revocar esta clave?';
 
   @override

@@ -27,17 +27,17 @@ class AgentKeysSection extends StatefulWidget {
 }
 
 class _AgentKeysSectionState extends State<AgentKeysSection> {
-  Future<List<AgentKeyItem>>? _future;
+  Future<AgentUsage>? _future;
 
   @override
   void initState() {
     super.initState();
-    _future = RemoteService.getAgentKeys();
+    _future = RemoteService.getAgentUsage();
   }
 
   void _reload() {
     setState(() {
-      _future = RemoteService.getAgentKeys();
+      _future = RemoteService.getAgentUsage();
     });
   }
 
@@ -170,7 +170,7 @@ class _AgentKeysSectionState extends State<AgentKeysSection> {
               ],
             ),
             const SizedBox(height: AppSpacing.s8),
-            FutureBuilder<List<AgentKeyItem>>(
+            FutureBuilder<AgentUsage>(
               future: _future,
               builder: (context, snapshot) {
                 if (snapshot.connectionState == ConnectionState.waiting) {
@@ -187,7 +187,8 @@ class _AgentKeysSectionState extends State<AgentKeysSection> {
                     compact: true,
                   );
                 }
-                final keys = snapshot.data ?? const <AgentKeyItem>[];
+                final usage = snapshot.data;
+                final keys = usage?.keys ?? const <AgentKeyItem>[];
                 if (keys.isEmpty) {
                   return Text(
                     l10n.agentKeysEmpty,
@@ -197,7 +198,36 @@ class _AgentKeysSectionState extends State<AgentKeysSection> {
                   );
                 }
                 return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    Text(
+                      l10n.agentUsageSummary(
+                          usage!.usedToday, usage.activeKeys),
+                      style: AppTextStyles.withTabular(
+                        AppTextStyles.bodyMd
+                            .copyWith(fontWeight: FontWeight.w600),
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.s4),
+                    Text(
+                      usage.unlimited
+                          ? l10n.agentUsageUnlimited
+                          : l10n.agentUsageQuotaTotal(
+                              usage.quotaTotal ?? 0),
+                      style: AppTextStyles.bodySm.copyWith(
+                        color: c.onSurfaceVariant,
+                      ),
+                    ),
+                    Text(
+                      usage.lastUsedAt == null
+                          ? l10n.agentKeyNeverUsed
+                          : l10n.agentKeyLastUsed(
+                              formatKeyUsageWhen(usage.lastUsedAt!)),
+                      style: AppTextStyles.bodySm.copyWith(
+                        color: c.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.s12),
                     for (final key in keys)
                       Container(
                         margin: const EdgeInsets.only(bottom: AppSpacing.s8),

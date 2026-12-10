@@ -2602,6 +2602,49 @@
       }
     }
   },
+  "agentUsageSummary": "{used} calls today · {active} active keys",
+  "@agentUsageSummary": {
+    "description": "Agent usage totals header",
+    "placeholders": {
+      "used": {"type": "int"},
+      "active": {"type": "int"}
+    }
+  },
+  "agentUsageUnlimited": "Summary quota: unlimited plan policy",
+  "@agentUsageUnlimited": {"description": "Unlimited quota note"},
+  "agentUsageQuotaTotal": "Summary quota: {quota} calls/day",
+  "@agentUsageQuotaTotal": {
+    "description": "Finite quota total",
+    "placeholders": {
+      "quota": {"type": "int"}
+    }
+  },
+  "catalogStatsTitle": "CATALOG SNAPSHOT",
+  "@catalogStatsTitle": {"description": "Catalog stats section title"},
+  "catalogStatsLine": "{published} published · {alive} last probe passed",
+  "@catalogStatsLine": {
+    "description": "Catalog snapshot line",
+    "placeholders": {
+      "published": {"type": "int"},
+      "alive": {"type": "int"}
+    }
+  },
+  "alertsTitle": "ALERTS FOR YOU",
+  "@alertsTitle": {"description": "Alerts section title"},
+  "alertsEmpty": "No alerts in the last 7 days.",
+  "@alertsEmpty": {"description": "Alerts empty state"},
+  "alertsReasonSaved": "Saved API",
+  "@alertsReasonSaved": {"description": "Alert reason saved"},
+  "alertsReasonProject": "In a project",
+  "@alertsReasonProject": {"description": "Alert reason project"},
+  "alertsReasonWatch": "Watched",
+  "@alertsReasonWatch": {"description": "Alert reason watch"},
+  "actionSharePassport": "Share decision passport",
+  "@actionSharePassport": {"description": "Overflow menu: share passport"},
+  "passportShared": "Passport link ready",
+  "@passportShared": {"description": "Passport shared confirmation"},
+  "passportShareFailed": "Could not create the passport link. Check your connection and try again.",
+  "@passportShareFailed": {"description": "Passport share failure"},
   "agentKeyRevokeTitle": "Revoke this key?",
   "@agentKeyRevokeTitle": {
     "description": "Revoke confirm title"

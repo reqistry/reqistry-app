@@ -124,6 +124,143 @@ class AgentKeyItem {
   }
 }
 
+class AgentUsage {
+  final int activeKeys;
+  final int totalKeys;
+  final int usedToday;
+  final int? quotaTotal;
+  final bool unlimited;
+  final DateTime? lastUsedAt;
+  final List<AgentKeyItem> keys;
+
+  const AgentUsage({
+    required this.activeKeys,
+    required this.totalKeys,
+    required this.usedToday,
+    required this.quotaTotal,
+    required this.unlimited,
+    this.lastUsedAt,
+    required this.keys,
+  });
+
+  factory AgentUsage.fromJson(Map<String, dynamic> json) {
+    final d = json['data'] is Map<String, dynamic>
+        ? json['data'] as Map<String, dynamic>
+        : json;
+    final rawKeys = d['keys'];
+    return AgentUsage(
+      activeKeys: (d['activeKeys'] as num?)?.toInt() ?? 0,
+      totalKeys: (d['totalKeys'] as num?)?.toInt() ?? 0,
+      usedToday: (d['usedToday'] as num?)?.toInt() ?? 0,
+      quotaTotal: (d['quotaTotal'] as num?)?.toInt(),
+      unlimited: d['unlimited'] == true,
+      lastUsedAt: d['lastUsedAt'] != null
+          ? DateTime.tryParse(d['lastUsedAt'].toString())
+          : null,
+      keys: rawKeys is List
+          ? rawKeys
+              .whereType<Map>()
+              .map((e) => AgentKeyItem.fromJson(Map<String, dynamic>.from(e)))
+              .where((e) => e.id.isNotEmpty)
+              .toList()
+          : const [],
+    );
+  }
+}
+
+class CatalogStats {
+  final int publishedApis;
+  final int aliveApis;
+  final int deadApis;
+  final int unknownApis;
+  final int categories;
+
+  const CatalogStats({
+    required this.publishedApis,
+    required this.aliveApis,
+    required this.deadApis,
+    required this.unknownApis,
+    required this.categories,
+  });
+
+  factory CatalogStats.fromJson(Map<String, dynamic> json) {
+    final d = json['data'] is Map<String, dynamic>
+        ? json['data'] as Map<String, dynamic>
+        : json;
+    return CatalogStats(
+      publishedApis: (d['publishedApis'] as num?)?.toInt() ?? 0,
+      aliveApis: (d['aliveApis'] as num?)?.toInt() ?? 0,
+      deadApis: (d['deadApis'] as num?)?.toInt() ?? 0,
+      unknownApis: (d['unknownApis'] as num?)?.toInt() ?? 0,
+      categories: (d['categories'] as num?)?.toInt() ?? 0,
+    );
+  }
+}
+
+/// One /v1/alerts feed row (saved/project/watch reason, 7d window).
+class UserAlert {
+  final String id;
+  final String eventType;
+  final String title;
+  final DateTime createdAt;
+  final String reason;
+  final String? apiSlug;
+  final String? apiName;
+
+  const UserAlert({
+    required this.id,
+    required this.eventType,
+    required this.title,
+    required this.createdAt,
+    required this.reason,
+    this.apiSlug,
+    this.apiName,
+  });
+
+  factory UserAlert.fromJson(Map<String, dynamic> json) {
+    final api = json['api'];
+    final reason = json['reason']?.toString();
+    return UserAlert(
+      id: json['id']?.toString() ?? '',
+      eventType: json['eventType']?.toString() ?? '',
+      title: json['title']?.toString() ?? '',
+      createdAt: DateTime.tryParse(json['createdAt']?.toString() ?? '') ??
+          DateTime.now(),
+      reason: (reason == 'saved' || reason == 'project') ? reason! : 'watch',
+      apiSlug: api is Map ? api['slug']?.toString() : null,
+      apiName: api is Map ? api['name']?.toString() : null,
+    );
+  }
+}
+
+class PassportLink {
+  final String id;
+  final String token;
+  final String path;
+  final DateTime? expiresAt;
+
+  const PassportLink({
+    required this.id,
+    required this.token,
+    required this.path,
+    this.expiresAt,
+  });
+
+  factory PassportLink.fromJson(Map<String, dynamic> json) {
+    final d = json['data'] is Map<String, dynamic>
+        ? json['data'] as Map<String, dynamic>
+        : json;
+    return PassportLink(
+      id: d['id']?.toString() ?? '',
+      token: d['token']?.toString() ?? '',
+      path: d['path']?.toString() ?? '',
+      expiresAt: d['expiresAt'] != null
+          ? DateTime.tryParse(d['expiresAt'].toString())
+          : null,
+    );
+  }
+}
+
 class StackHistoryItem {
   final String id;
   final int downCount;

@@ -2000,6 +2000,52 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String agentUsageSummary(int used, int active) {
+    return '$used calls today · $active active keys';
+  }
+
+  @override
+  String get agentUsageUnlimited => 'Summary quota: unlimited plan policy';
+
+  @override
+  String agentUsageQuotaTotal(int quota) {
+    return 'Summary quota: $quota calls/day';
+  }
+
+  @override
+  String get catalogStatsTitle => 'CATALOG SNAPSHOT';
+
+  @override
+  String catalogStatsLine(int published, int alive) {
+    return '$published published · $alive last probe passed';
+  }
+
+  @override
+  String get alertsTitle => 'ALERTS FOR YOU';
+
+  @override
+  String get alertsEmpty => 'No alerts in the last 7 days.';
+
+  @override
+  String get alertsReasonSaved => 'Saved API';
+
+  @override
+  String get alertsReasonProject => 'In a project';
+
+  @override
+  String get alertsReasonWatch => 'Watched';
+
+  @override
+  String get actionSharePassport => 'Share decision passport';
+
+  @override
+  String get passportShared => 'Passport link ready';
+
+  @override
+  String get passportShareFailed =>
+      'Could not create the passport link. Check your connection and try again.';
+
+  @override
   String get agentKeyRevokeTitle => 'Revoke this key?';
 
   @override

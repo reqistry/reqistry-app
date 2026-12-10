@@ -636,6 +636,79 @@ class RemoteService {
     }
   }
 
+  static Future<AgentUsage> getAgentUsage({AppLocalizations? l10n}) async {
+    try {
+      final response = await _authDio.get('/v1/agent-keys/usage');
+      if (response.data == null) {
+        throw Failure(l10n?.errorEmptyResponse ?? 'Empty response',
+            l10n?.errorServerReturnedEmptyData ?? 'Server returned empty data');
+      }
+      return AgentUsage.fromJson(
+          Map<String, dynamic>.from(response.data as Map));
+    } on DioException catch (e) {
+      throw _handleDioError(e, 'Failed to fetch agent usage', l10n);
+    } on Failure {
+      rethrow;
+    } catch (e) {
+      throw Failure(l10n?.errorParseError ?? 'Parse error',
+          l10n?.errorFailedToProcessData ?? 'Failed to process agent usage');
+    }
+  }
+
+  static Future<CatalogStats> getCatalogStats() async {
+    final response = await _dio.get(
+      '/v1/stats',
+      options: Options(
+        extra: const {RequestErrorNotifierInterceptor.silentKey: true},
+      ),
+    );
+    return CatalogStats.fromJson(
+        Map<String, dynamic>.from(response.data as Map));
+  }
+
+  static Future<List<UserAlert>> getAlerts({AppLocalizations? l10n}) async {
+    try {
+      final response = await _authDio.get('/v1/alerts');
+      if (response.data == null) return [];
+      final data = response.data;
+      final items =
+          data is Map ? (data['data'] as List? ?? const []) : const [];
+      return items
+          .whereType<Map>()
+          .map((e) => UserAlert.fromJson(Map<String, dynamic>.from(e)))
+          .where((e) => e.id.isNotEmpty)
+          .toList();
+    } on DioException catch (e) {
+      throw _handleDioError(e, 'Failed to fetch alerts', l10n);
+    } on Failure {
+      rethrow;
+    } catch (e) {
+      throw Failure(l10n?.errorParseError ?? 'Parse error',
+          l10n?.errorFailedToProcessData ?? 'Failed to process alerts');
+    }
+  }
+
+  static Future<PassportLink> createPassport(Map<String, dynamic> payload,
+      {AppLocalizations? l10n}) async {
+    try {
+      final response =
+          await _authDio.post('/v1/passports', data: {'payload': payload});
+      if (response.data == null) {
+        throw Failure(l10n?.errorEmptyResponse ?? 'Empty response',
+            l10n?.errorServerReturnedEmptyData ?? 'Server returned empty data');
+      }
+      return PassportLink.fromJson(
+          Map<String, dynamic>.from(response.data as Map));
+    } on DioException catch (e) {
+      throw _handleDioError(e, 'Failed to share passport', l10n);
+    } on Failure {
+      rethrow;
+    } catch (e) {
+      throw Failure(l10n?.errorParseError ?? 'Parse error',
+          l10n?.errorFailedToProcessData ?? 'Failed to share passport');
+    }
+  }
+
   static Future<AgentKeyItem> createAgentKey({
     String? name,
     AppLocalizations? l10n,

@@ -3752,6 +3752,84 @@ abstract class AppLocalizations {
   /// **'{used} calls today'**
   String agentKeyUsageToday(int used);
 
+  /// Agent usage totals header
+  ///
+  /// In en, this message translates to:
+  /// **'{used} calls today · {active} active keys'**
+  String agentUsageSummary(int used, int active);
+
+  /// Unlimited quota note
+  ///
+  /// In en, this message translates to:
+  /// **'Summary quota: unlimited plan policy'**
+  String get agentUsageUnlimited;
+
+  /// Finite quota total
+  ///
+  /// In en, this message translates to:
+  /// **'Summary quota: {quota} calls/day'**
+  String agentUsageQuotaTotal(int quota);
+
+  /// Catalog stats section title
+  ///
+  /// In en, this message translates to:
+  /// **'CATALOG SNAPSHOT'**
+  String get catalogStatsTitle;
+
+  /// Catalog snapshot line
+  ///
+  /// In en, this message translates to:
+  /// **'{published} published · {alive} last probe passed'**
+  String catalogStatsLine(int published, int alive);
+
+  /// Alerts section title
+  ///
+  /// In en, this message translates to:
+  /// **'ALERTS FOR YOU'**
+  String get alertsTitle;
+
+  /// Alerts empty state
+  ///
+  /// In en, this message translates to:
+  /// **'No alerts in the last 7 days.'**
+  String get alertsEmpty;
+
+  /// Alert reason saved
+  ///
+  /// In en, this message translates to:
+  /// **'Saved API'**
+  String get alertsReasonSaved;
+
+  /// Alert reason project
+  ///
+  /// In en, this message translates to:
+  /// **'In a project'**
+  String get alertsReasonProject;
+
+  /// Alert reason watch
+  ///
+  /// In en, this message translates to:
+  /// **'Watched'**
+  String get alertsReasonWatch;
+
+  /// Overflow menu: share passport
+  ///
+  /// In en, this message translates to:
+  /// **'Share decision passport'**
+  String get actionSharePassport;
+
+  /// Passport shared confirmation
+  ///
+  /// In en, this message translates to:
+  /// **'Passport link ready'**
+  String get passportShared;
+
+  /// Passport share failure
+  ///
+  /// In en, this message translates to:
+  /// **'Could not create the passport link. Check your connection and try again.'**
+  String get passportShareFailed;
+
   /// Revoke confirm title
   ///
   /// In en, this message translates to:

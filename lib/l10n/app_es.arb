@@ -1816,7 +1816,6 @@
   "@actionKnowAnApi": {
     "description": "Submit API button in home app bar"
   },
-
   "formTitleRequired": "El título es obligatorio",
   "@formTitleRequired": {
     "description": "Title field validation error"
@@ -2684,8 +2683,12 @@
   "@trustScoreSemantics": {
     "description": "Etiqueta para lectores de pantalla de la puntuación de confianza",
     "placeholders": {
-      "score": {"type": "int"},
-      "grade": {"type": "String"}
+      "score": {
+        "type": "int"
+      },
+      "grade": {
+        "type": "String"
+      }
     }
   },
   "@trustScoreLabel": {
@@ -2694,7 +2697,9 @@
   "@shipCheckGradeShort": {
     "description": "Grado corto en la hoja de ship-check",
     "placeholders": {
-      "grade": {"type": "String"}
+      "grade": {
+        "type": "String"
+      }
     }
   },
   "agentConsoleTitle": "Consola de agente",
@@ -2716,9 +2721,23 @@
   "agentTaskReplaceTitle": "Reemplazar una API",
   "agentTaskReplacePrompt": "Pregúntame qué API uso actualmente. Luego sugiere con suggest_alternatives y swap_api de Reqistry un reemplazo con notas de migración.",
   "agentTaskEvaluateTitle": "Evaluar {api}",
-  "@agentTaskEvaluateTitle": {"description": "Task card title with the current API slug", "placeholders": {"api": {"type": "String"}}},
+  "@agentTaskEvaluateTitle": {
+    "description": "Task card title with the current API slug",
+    "placeholders": {
+      "api": {
+        "type": "String"
+      }
+    }
+  },
   "agentTaskEvaluatePrompt": "Evalúa la API {api} con get_api_trust_score, check_health y get_snippet de Reqistry para una petición inicial. Informa lo que se desconoce y las brechas de factores de confianza.",
-  "@agentTaskEvaluatePrompt": {"description": "Task prompt that names the API slug the user was viewing", "placeholders": {"api": {"type": "String"}}},
+  "@agentTaskEvaluatePrompt": {
+    "description": "Task prompt that names the API slug the user was viewing",
+    "placeholders": {
+      "api": {
+        "type": "String"
+      }
+    }
+  },
   "agentConfigFallbackNotice": "La configuración del endpoint en vivo no estaba disponible, así que se muestra el valor documentado por defecto.",
   "agentSetupClientLabel": "Elige un cliente",
   "actionUseWithAgent": "Usar con tu agente",
@@ -2735,10 +2754,25 @@
   "@agentKeyLastUsed": {
     "description": "Línea de uso: marca de tiempo legible de la última llamada del agente",
     "placeholders": {
-      "when": {"type": "String"}
+      "when": {
+        "type": "String"
+      }
     }
   },
   "@agentVerifyAsk": {
     "description": "Instrucción de verificación para que el usuario la envíe a su agente"
-  }
+  },
+  "agentUsageSummary": "{used} llamadas hoy · {active} claves activas",
+  "agentUsageUnlimited": "Cuota total: política de plan ilimitado",
+  "agentUsageQuotaTotal": "Cuota total: {quota} llamadas/día",
+  "catalogStatsTitle": "PANORAMA DEL CATÁLOGO",
+  "catalogStatsLine": "{published} publicados · {alive} última prueba superada",
+  "alertsTitle": "ALERTAS PARA TI",
+  "alertsEmpty": "Sin alertas en los últimos 7 días.",
+  "alertsReasonSaved": "API guardada",
+  "alertsReasonProject": "En un proyecto",
+  "alertsReasonWatch": "Vigilada",
+  "actionSharePassport": "Compartir pasaporte de decisión",
+  "passportShared": "Enlace del pasaporte listo",
+  "passportShareFailed": "No se pudo crear el enlace del pasaporte. Revisa tu conexión e inténtalo de nuevo."
 }
