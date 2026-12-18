@@ -111,10 +111,11 @@ class PrivacyCubit extends Cubit<PrivacyState> {
       final uri = Uri.parse(Env.privacyPolicyUrl);
       if (await canLaunchUrl(uri)) {
         await launchUrl(uri, mode: LaunchMode.externalApplication);
-      } else {
+      } else if (!isClosed) {
         emit(state.copyWith(shouldNavigateToPage: true));
       }
     } catch (e) {
+      if (isClosed) return;
       AppSnackBarHelper.show(
         title: l10n?.stateError ?? 'Error',
         message: l10n?.snackbarUnableToOpenPrivacy ?? 'Unable to open privacy policy',

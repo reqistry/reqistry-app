@@ -4,8 +4,18 @@ import 'package:api_scout/app/services/fetch_api/remote_service.dart';
 import 'package:api_scout/app/utils/snackbar_helper.dart';
 import 'package:api_scout/l10n/app_localizations.dart';
 
+typedef SubmitApiRunner = Future<void> Function({
+  required String name,
+  required String link,
+  required AppLocalizations l10n,
+});
+
 class SubmitApiCubit extends Cubit<SubmitApiState> {
-  SubmitApiCubit() : super(const SubmitApiState());
+  SubmitApiCubit({SubmitApiRunner? submit})
+      : _submit = submit ?? RemoteService.submitApi,
+        super(const SubmitApiState());
+
+  final SubmitApiRunner _submit;
 
   Future<void> submit({
     required String name,
@@ -16,13 +26,15 @@ class SubmitApiCubit extends Cubit<SubmitApiState> {
     emit(state.copyWith(isSubmitting: true));
 
     try {
-      await RemoteService.submitApi(name: name, link: link, l10n: l10n);
+      await _submit(name: name, link: link, l10n: l10n);
+      if (isClosed) return;
       emit(state.copyWith(isSubmitting: false, submitted: true));
       AppSnackBarHelper.show(
         title: l10n.snackbarSubmissionReceivedTitle,
         message: l10n.snackbarSubmissionReceivedMessage,
       );
     } catch (e) {
+      if (isClosed) return;
       emit(state.copyWith(isSubmitting: false));
       AppSnackBarHelper.show(
         title: l10n.snackbarSubmissionFailedTitle,

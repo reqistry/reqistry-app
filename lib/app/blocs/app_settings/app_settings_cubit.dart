@@ -74,6 +74,7 @@ class AppSettingsCubit extends Cubit<AppSettingsState> {
 
   Future<void> setInitialTab(int index, {AppLocalizations? l10n}) async {
     await LocalsDB.instance.putWithKey(initialTabKey, index);
+    if (isClosed) return;
     emit(state.copyWith(initialTabIndex: index));
     AppSnackBarHelper.success(
       title: l10n?.snackbarStartupUpdatedTitle ?? 'Startup updated',

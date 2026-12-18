@@ -20,6 +20,10 @@ class PostHogService {
 
   bool get isReady => _ready;
 
+  /// Release metadata for cohort filtering; never identifies a person.
+  static String get buildMode =>
+      kReleaseMode ? 'release' : (kProfileMode ? 'profile' : 'debug');
+
   Future<void> init() async {
     if (_ready) return;
     final token = Env.posthogProjectToken;
@@ -45,6 +49,7 @@ class PostHogService {
 
   Map<String, Object> _context([Map<String, Object>? extra]) => {
         'source': 'mobile',
+        'build_mode': buildMode,
         if (_appVersion.isNotEmpty) 'app_version': _appVersion,
         if (_buildNumber > 0) 'build_number': _buildNumber,
         ...?extra,
