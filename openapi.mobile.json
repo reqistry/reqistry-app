@@ -6,17 +6,17 @@
     "version": "1.0.0",
     "contact": {
       "name": "Public APIs",
-      "url": "---"
+      "url": "https://reqistry.dev"
     }
   },
   "servers": [
     {
-      "url": "http://localhost:4000",
-      "description": "Local development"
+      "url": "https://api.reqistry.dev",
+      "description": "Production"
     },
     {
-      "url": "---",
-      "description": "Production"
+      "url": "http://localhost:4000",
+      "description": "Local development (explicit override)"
     }
   ],
   "tags": [
@@ -121,7 +121,7 @@
           "Search"
         ],
         "summary": "Search APIs",
-        "description": "Full-text search across name and description with filters for category, auth, pricing, CORS, HTTPS, and alive status. Supports sorting and pagination.",
+        "description": "Full-text search across name, description and renamed aliases with filters for category, auth, pricing, CORS, HTTPS, and alive status. Supports sorting and pagination.",
         "operationId": "searchApis",
         "parameters": [
           {
@@ -251,11 +251,12 @@
             "schema": {
               "type": "string",
               "enum": [
+                "relevance",
                 "name",
                 "responseTime",
                 "category"
               ],
-              "default": "name"
+              "default": "relevance"
             },
             "description": "Sort field"
           },
@@ -522,7 +523,7 @@
           "Submit"
         ],
         "summary": "Submit an API",
-        "description": "Submit a new API for review. Creates a pending submission. Returns 200 with status `approved` if the link was already submitted and approved.",
+        "description": "Submit a new API for review. Requires a name and an http(s) API base URL (link); websiteUrl, documentationUrl and specUrl are separate optional URL fields. Set correctionOf to an existing published API slug (optionally correctionField) to submit a correction linked to that API. Creates a pending submission. Returns 200 with status `approved` if the link was already submitted and approved, 404 when correctionOf does not resolve to a published API, and 409 when a published API already has the same normalized link or case-insensitive name (new submissions only).",
         "operationId": "submitApi",
         "requestBody": {
           "required": true,
@@ -564,6 +565,16 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "An API with this name or link already exists in the catalog",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       }
@@ -574,7 +585,7 @@
           "Submit"
         ],
         "summary": "Submit an API (attributed)",
-        "description": "Submit a new API for review, attributed to the calling device when a Bearer token is provided (enables submission lifecycle notifications and `GET /v1/submissions/mine`). Same payload and responses as `POST /submit`. Auth is optional.",
+        "description": "Submit a new API for review, attributed to the calling device when a Bearer token is provided (enables submission lifecycle notifications and `GET /v1/submissions/mine`). Same payload and responses as `POST /submit`: name and API base URL (link) required, separate optional website/docs/spec URLs, optional correctionOf/correctionField for corrections, 404 when correctionOf is unknown, 409 when a published API already exists (new submissions only). Auth is optional.",
         "operationId": "submitAttributedApi",
         "security": [
           {
@@ -615,6 +626,16 @@
           },
           "400": {
             "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "An API with this name or link already exists in the catalog",
             "content": {
               "application/json": {
                 "schema": {
@@ -1406,6 +1427,190 @@
           },
           "404": {
             "description": "Project or membership not found"
+          }
+        }
+      }
+    },
+    "/v1/projects/{projectId}/evidence": {
+      "get": {
+        "tags": [
+          "Projects"
+        ],
+        "summary": "List project-scoped user evidence",
+        "description": "Returns user-recorded workbench evidence for one owned project. Evidence never changes catalog trust score or confidence.",
+        "operationId": "listProjectEvidence",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Evidence rows for the owned project",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ProjectEvidence"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Project not found"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Projects"
+        ],
+        "summary": "Save project-scoped user evidence for a workbench check",
+        "description": "Upserts evidence for the current owner's project and one published API requirement. Observation is project-scoped and does not change global confidence.",
+        "operationId": "saveProjectEvidence",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "apiId",
+                  "requirement",
+                  "recordedValue"
+                ],
+                "properties": {
+                  "apiId": {
+                    "type": "string"
+                  },
+                  "requirement": {
+                    "type": "string",
+                    "enum": [
+                      "Fresh successful configured probe",
+                      "Evidence confidence",
+                      "Browser use",
+                      "Commercial use",
+                      "No credentials"
+                    ]
+                  },
+                  "recordedValue": {
+                    "type": "string",
+                    "maxLength": 500
+                  },
+                  "sourceUrl": {
+                    "type": "string",
+                    "format": "uri"
+                  },
+                  "observedAt": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "note": {
+                    "type": "string",
+                    "maxLength": 1000
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Saved evidence row",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/ProjectEvidence"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid evidence input"
+          },
+          "404": {
+            "description": "Project or API not found"
+          }
+        }
+      }
+    },
+    "/v1/projects/{projectId}/evidence/{evidenceId}": {
+      "delete": {
+        "tags": [
+          "Projects"
+        ],
+        "summary": "Delete project-scoped user evidence",
+        "operationId": "deleteProjectEvidence",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "evidenceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Evidence deleted"
+          },
+          "404": {
+            "description": "Project or evidence not found"
           }
         }
       }
@@ -2224,7 +2429,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Comma-separated 2-4 API ids or slugs"
+            "description": "Comma-separated list of 2 to 8 distinct API ids or slugs, in desired response order. Duplicate identifiers are rejected with 400; fewer than 2 or more than 8 identifiers also return 400."
           }
         ],
         "responses": {
@@ -2248,7 +2453,7 @@
           }
         },
         "operationId": "compareApis",
-        "description": "Side-by-side comparison of 2 to 8 APIs."
+        "description": "Side-by-side comparison of 2 to 8 distinct APIs. Pass 2 to 8 comma-separated ids or slugs; fewer than 2, more than 8, duplicates or unknown APIs return 400."
       }
     },
     "/v1/change-feed": {
@@ -2284,6 +2489,73 @@
               "type": "string",
               "maxLength": 100
             }
+          },
+          {
+            "name": "apiId",
+            "in": "query",
+            "description": "Only events for this API id or slug",
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            }
+          },
+          {
+            "name": "eventType",
+            "in": "query",
+            "description": "Only events with this event type",
+            "schema": {
+              "type": "string",
+              "maxLength": 50
+            }
+          },
+          {
+            "name": "severity",
+            "in": "query",
+            "description": "Only events in this severity bucket (derived from event type)",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "info",
+                "warning",
+                "critical"
+              ]
+            }
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "description": "Only events for APIs in this category slug or name",
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "description": "Only events at or after this ISO datetime",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "Only events at or before this ISO datetime",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "Opaque cursor from nextCursor to load the next page",
+            "schema": {
+              "type": "string",
+              "maxLength": 500
+            }
           }
         ],
         "responses": {
@@ -2302,6 +2574,13 @@
                       "items": {
                         "$ref": "#/components/schemas/ChangeFeedEvent"
                       }
+                    },
+                    "nextCursor": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "Opaque cursor for the next page, or null when there are no more events"
                     }
                   }
                 }
@@ -2385,6 +2664,13 @@
                         },
                         "savedApis": {
                           "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/CompareApi"
+                          }
+                        },
+                        "bookmarks": {
+                          "type": "array",
+                          "description": "Bookmarked APIs only; project membership is carried separately under projects. savedApis remains the union for compatibility.",
                           "items": {
                             "$ref": "#/components/schemas/CompareApi"
                           }
@@ -2722,7 +3008,7 @@
           "Submit"
         ],
         "summary": "List my submissions",
-        "description": "Returns the current device's API submissions, newest first. Requires Bearer access token. Supports pagination (page/limit). Each item includes submissionId (publicId), status, rejectionReason, reviewedAt, submittedAt, and api (populated only when approved->approvedApiId or duplicate->duplicateOfApiId resolves to a published API).",
+        "description": "Returns the current device's API submissions, newest first. Requires Bearer access token. Supports pagination (page/limit). Each item includes submissionId (publicId), status (including changes_requested), rejectionReason (only when rejected), changesRequested (only when changes_requested), reviewedAt, submittedAt, and api (populated only when approved->approvedApiId or duplicate->duplicateOfApiId resolves to a published API). Admin notes/audit fields are never included.",
         "operationId": "listMySubmissions",
         "security": [
           {
@@ -3965,6 +4251,35 @@
             "type": "string",
             "description": "Stable URL slug for this API. Use this when building /v1/apis/{slug} links instead of deriving from name."
           },
+          "versionLabel": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Distinct legacy version label (e.g. Mandrill legacy API); separate rows are never auto-merged."
+          },
+          "renamedFrom": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "Present when the search term matched an alias: explains the rename and old slug that still resolves.",
+            "properties": {
+              "slug": {
+                "type": "string"
+              },
+              "oldName": {
+                "type": "string"
+              },
+              "sourceUrl": {
+                "type": "string",
+                "format": "uri"
+              },
+              "message": {
+                "type": "string"
+              }
+            }
+          },
           "name": {
             "type": "string"
           },
@@ -3988,9 +4303,11 @@
             "format": "uri"
           },
           "imageUrl": {
-            "type": "string",
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "uri",
-            "nullable": true,
             "description": "Custom image URL set in the dashboard"
           },
           "category": {
@@ -4019,8 +4336,10 @@
             "description": "Response time in ms, -1 if dead"
           },
           "statusCode": {
-            "type": "integer",
-            "nullable": true
+            "type": [
+              "integer",
+              "null"
+            ]
           },
           "lastChecked": {
             "type": "string",
@@ -4056,9 +4375,11 @@
             "format": "uri"
           },
           "imageUrl": {
-            "type": "string",
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "uri",
-            "nullable": true,
             "description": "Custom image URL set in the dashboard"
           },
           "categoryId": {
@@ -4167,7 +4488,11 @@
         "properties": {
           "id": {
             "type": "string",
-            "description": "Category slug (used as ID)"
+            "description": "Legacy alias equal to slug (kept for compatibility; use slug for new clients)"
+          },
+          "slug": {
+            "type": "string",
+            "description": "Stable category identifier (e.g. weather); path parameter for /categories/{id} and /v1/categories/{id}"
           },
           "name": {
             "type": "string",
@@ -4178,9 +4503,11 @@
             "description": "Category description"
           },
           "imageUrl": {
-            "type": "string",
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "uri",
-            "nullable": true,
             "description": "Banner/image URL"
           },
           "apiCount": {
@@ -4202,18 +4529,50 @@
       },
       "SubmitApiRequest": {
         "type": "object",
-        "description": "Submit an API for review. Provide at least 'name' or 'link'.",
+        "description": "Submit an API for review. Requires name and an API base URL (http(s) link); websiteUrl, documentationUrl and specUrl are separate optional URL fields. Set correctionOf to an existing published API slug (optionally with correctionField) to submit a correction; approval updates that API in place instead of creating a duplicate.",
         "properties": {
           "name": {
             "type": "string",
             "minLength": 1,
             "maxLength": 255,
-            "description": "API name"
+            "description": "Required API name"
           },
           "link": {
             "type": "string",
             "format": "uri",
-            "description": "API URL"
+            "description": "Required API base URL (http/https API host, not a homepage or docs page)"
+          },
+          "websiteUrl": {
+            "type": "string",
+            "format": "uri",
+            "description": "Optional provider website or homepage URL"
+          },
+          "documentationUrl": {
+            "type": "string",
+            "format": "uri",
+            "description": "Optional documentation URL"
+          },
+          "specUrl": {
+            "type": "string",
+            "format": "uri",
+            "description": "Optional OpenAPI or specification URL"
+          },
+          "correctionOf": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255,
+            "description": "Optional existing published API slug (or UUID) being corrected. Resolved server-side; skips the new-API duplicate check."
+          },
+          "correctionField": {
+            "type": "string",
+            "enum": [
+              "name",
+              "link",
+              "websiteUrl",
+              "documentationUrl",
+              "specUrl"
+            ],
+            "description": "Optional single field being corrected; requires correctionOf."
           },
           "category": {
             "type": "string",
@@ -4241,17 +4600,9 @@
             "description": "Optional email address; an empty string is also accepted."
           }
         },
-        "anyOf": [
-          {
-            "required": [
-              "name"
-            ]
-          },
-          {
-            "required": [
-              "link"
-            ]
-          }
+        "required": [
+          "name",
+          "link"
         ]
       },
       "SubmitApiResponse": {
@@ -4273,6 +4624,14 @@
               "pending",
               "approved"
             ]
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "new",
+              "correction"
+            ],
+            "description": "Submission kind; correction submissions resolve to an existing API"
           }
         }
       },
@@ -4396,14 +4755,18 @@
                 "format": "uuid"
               },
               "name": {
-                "type": "string",
-                "nullable": true,
+                "type": [
+                  "string",
+                  "null"
+                ],
                 "description": "Display name"
               },
               "email": {
-                "type": "string",
+                "type": [
+                  "string",
+                  "null"
+                ],
                 "format": "email",
-                "nullable": true,
                 "description": "Email if linked, null for anonymous"
               },
               "authProvider": {
@@ -4415,8 +4778,10 @@
                 "description": "Authentication method"
               },
               "deviceInfo": {
-                "type": "object",
-                "nullable": true,
+                "type": [
+                  "object",
+                  "null"
+                ],
                 "description": "Device platform/model info"
               },
               "createdAt": {
@@ -4429,9 +4794,11 @@
                 "description": "When the user started using the app"
               },
               "lastUsedAt": {
-                "type": "string",
-                "format": "date-time",
-                "nullable": true
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time"
               }
             }
           },
@@ -4606,14 +4973,18 @@
             "format": "uri"
           },
           "imageUrl": {
-            "type": "string",
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "uri",
-            "nullable": true,
             "description": "Custom image URL set in the dashboard"
           },
           "documentationUrl": {
-            "type": "string",
-            "nullable": true
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "httpsSupport": {
             "type": "boolean"
@@ -4657,23 +5028,31 @@
             }
           },
           "currentHealth": {
-            "type": "object",
-            "nullable": true,
+            "type": [
+              "object",
+              "null"
+            ],
             "properties": {
               "isAlive": {
                 "type": "boolean"
               },
               "responseTimeMs": {
-                "type": "integer",
-                "nullable": true
+                "type": [
+                  "integer",
+                  "null"
+                ]
               },
               "statusCode": {
-                "type": "integer",
-                "nullable": true
+                "type": [
+                  "integer",
+                  "null"
+                ]
               },
               "uptime30d": {
-                "type": "number",
-                "nullable": true
+                "type": [
+                  "number",
+                  "null"
+                ]
               }
             }
           }
@@ -4833,9 +5212,11 @@
                   "format": "uri"
                 },
                 "apiId": {
-                  "type": "string",
-                  "format": "uuid",
-                  "nullable": true
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "uuid"
                 },
                 "sortOrder": {
                   "type": "integer"
@@ -4920,9 +5301,11 @@
             "type": "integer"
           },
           "lastAdded": {
-            "type": "string",
-            "format": "date-time",
-            "nullable": true
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
           },
           "preview": {
             "type": "array",
@@ -4930,21 +5313,27 @@
               "type": "object",
               "properties": {
                 "apiId": {
-                  "type": "string",
-                  "format": "uuid",
-                  "nullable": true
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "uuid"
                 },
                 "link": {
                   "type": "string",
                   "format": "uri"
                 },
                 "name": {
-                  "type": "string",
-                  "nullable": true
+                  "type": [
+                    "string",
+                    "null"
+                  ]
                 },
                 "isAlive": {
-                  "type": "boolean",
-                  "nullable": true
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
                 }
               }
             }
@@ -5011,17 +5400,23 @@
         "type": "object",
         "properties": {
           "title": {
-            "type": "string",
-            "nullable": true
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "description": {
-            "type": "string",
-            "nullable": true
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "ogImage": {
-            "type": "string",
-            "format": "uri",
-            "nullable": true
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uri"
           }
         }
       },
@@ -5088,16 +5483,20 @@
             "type": "string"
           },
           "appVersion": {
-            "type": "string",
-            "nullable": true
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "isActive": {
             "type": "boolean"
           },
           "lastUsedAt": {
-            "type": "string",
-            "format": "date-time",
-            "nullable": true
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
           },
           "createdAt": {
             "type": "string",
@@ -5118,10 +5517,44 @@
           }
         }
       },
+      "UptimeWindow": {
+        "type": "object",
+        "required": [
+          "pct",
+          "alive",
+          "total"
+        ],
+        "properties": {
+          "pct": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 100,
+            "description": "Successful probe percentage in the window; null when the window is unknown or has no usable samples (e.g. the newest probe is older than the window)."
+          },
+          "alive": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Stored successful probe count for the window; 0 when counts are unavailable or the window is stale."
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Stored total probe count for the window; 0 when counts are unavailable or the window is stale."
+          }
+        }
+      },
       "ApiHealthSummary": {
         "type": "object",
         "required": [
           "status",
+          "verdict",
+          "reachable",
+          "checkUrl",
+          "stale",
+          "uptimeWindows",
           "observationCount"
         ],
         "properties": {
@@ -5134,43 +5567,120 @@
               "DEGRADED",
               "UNAVAILABLE",
               "UNKNOWN"
-            ]
+            ],
+            "description": "Legacy alias of verdict; both always carry the same resolved health status."
+          },
+          "verdict": {
+            "type": "string",
+            "enum": [
+              "OPERATIONAL",
+              "AUTHENTICATION_REQUIRED",
+              "RATE_LIMITED",
+              "DEGRADED",
+              "UNAVAILABLE",
+              "UNKNOWN"
+            ],
+            "description": "Resolved health verdict from the newest probe observation (or a valid stored verdict): 401/403 require authentication, 429 is rate limited, 4xx/405 or slow responses are degraded, 5xx/missing responses are unavailable, and no fresh observation is unknown."
+          },
+          "reachable": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Whether the newest probe observation reached the provider (received an HTTP response). null when no probe observation exists or reachability is unknown; reachability does not guarantee authenticated operations."
           },
           "statusCode": {
-            "type": "integer",
-            "nullable": true
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "HTTP status code of the newest probe observation, or null."
           },
           "responseTimeMs": {
-            "type": "integer",
-            "nullable": true
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Response time of the newest probe observation in milliseconds, or null."
           },
           "message": {
-            "type": "string",
-            "nullable": true
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Human-readable explanation of a non-operational verdict, or null when operational."
           },
           "checkMethod": {
-            "type": "string",
-            "nullable": true
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "HTTP method used by the probe (e.g. GET or HEAD), or null when no probe has run."
+          },
+          "checkUrl": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uri",
+            "description": "Exact URL the health probe fetched; distinct from links.baseUrl, links.homepageUrl and links.documentationUrl. null when no probe has ever run."
           },
           "checkedAt": {
-            "type": "string",
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "date-time",
-            "nullable": true
+            "description": "Timestamp of the newest probe observation, or null when none exists."
+          },
+          "stale": {
+            "type": "boolean",
+            "description": "true when the newest probe evidence is missing or older than 24 hours."
           },
           "uptime24h": {
-            "type": "number",
-            "nullable": true
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "24-hour uptime percentage; mirrors uptimeWindows.h24.pct and is null when unknown."
           },
           "uptime7d": {
-            "type": "number",
-            "nullable": true
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "7-day uptime percentage; mirrors uptimeWindows.d7.pct and is null when unknown."
           },
           "uptime30d": {
-            "type": "number",
-            "nullable": true
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "30-day uptime percentage; mirrors uptimeWindows.d30.pct and is null when unknown."
+          },
+          "uptimeWindows": {
+            "type": "object",
+            "required": [
+              "h24",
+              "d7",
+              "d30"
+            ],
+            "description": "Rolling uptime windows with sample counts. Stale windows report pct null and 0/0 counts.",
+            "properties": {
+              "h24": {
+                "$ref": "#/components/schemas/UptimeWindow"
+              },
+              "d7": {
+                "$ref": "#/components/schemas/UptimeWindow"
+              },
+              "d30": {
+                "$ref": "#/components/schemas/UptimeWindow"
+              }
+            }
           },
           "observationCount": {
-            "type": "integer"
+            "type": "integer",
+            "description": "Total stored health-check observations for this API."
           }
         }
       },
@@ -5193,9 +5703,11 @@
             ]
           },
           "verifiedAt": {
-            "type": "string",
-            "format": "date-time",
-            "nullable": true
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
           }
         }
       },
@@ -5217,8 +5729,11 @@
               "links",
               "capabilities",
               "health",
+              "trustScore",
               "verification",
               "warnings",
+              "featured",
+              "verified",
               "updatedAt"
             ],
             "properties": {
@@ -5232,29 +5747,94 @@
               "name": {
                 "type": "string"
               },
+              "versionLabel": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Distinct legacy version label; separate versions stay separate rows."
+              },
+              "renamedFrom": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "description": "Explains a prior alias name/slug when this API was renamed, or when opened through an old slug.",
+                "properties": {
+                  "slug": {
+                    "type": "string"
+                  },
+                  "oldName": {
+                    "type": "string"
+                  },
+                  "sourceUrl": {
+                    "type": "string",
+                    "format": "uri"
+                  },
+                  "message": {
+                    "type": "string"
+                  }
+                }
+              },
+              "ownerName": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Owner attribution, emitted only with owner provenance (source URL and observedAt)."
+              },
+              "providerName": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Provider attribution, emitted only with owner provenance (source URL and observedAt)."
+              },
+              "ownerSourceUrl": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "uri",
+                "description": "Provenance link supporting the owner/provider claim."
+              },
+              "ownerObservedAt": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time",
+                "description": "When the owner/provider provenance was observed."
+              },
               "shortDescription": {
                 "type": "string"
               },
               "fullDescription": {
-                "type": "string",
-                "nullable": true
+                "type": [
+                  "string",
+                  "null"
+                ]
               },
               "imageUrl": {
-                "type": "string",
-                "format": "uri",
-                "nullable": true
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "uri"
               },
               "category": {
                 "type": "object",
                 "properties": {
                   "id": {
-                    "type": "string"
+                    "type": "string",
+                    "description": "Category UUID (not accepted by category routes; use slug)"
                   },
                   "name": {
                     "type": "string"
                   },
                   "slug": {
-                    "type": "string"
+                    "type": "string",
+                    "description": "Stable category slug identifier (e.g. weather)"
                   }
                 }
               },
@@ -5281,16 +5861,29 @@
                     ]
                   },
                   "rateLimit": {
-                    "type": "string",
-                    "nullable": true
+                    "type": [
+                      "string",
+                      "null"
+                    ]
                   },
                   "creditCardRequired": {
-                    "type": "boolean",
-                    "nullable": true
+                    "type": [
+                      "boolean",
+                      "null"
+                    ]
                   },
                   "commercialUseAllowed": {
-                    "type": "boolean",
-                    "nullable": true
+                    "type": [
+                      "boolean",
+                      "null"
+                    ]
+                  },
+                  "plans": {
+                    "type": "array",
+                    "description": "Plan-scoped access claims with their provider source URL (#21). Empty when no sourced plan has been recorded.",
+                    "items": {
+                      "$ref": "#/components/schemas/AccessPlan"
+                    }
                   }
                 }
               },
@@ -5302,29 +5895,39 @@
                     "format": "uri"
                   },
                   "homepageUrl": {
-                    "type": "string",
-                    "format": "uri",
-                    "nullable": true
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "format": "uri"
                   },
                   "documentationUrl": {
-                    "type": "string",
-                    "format": "uri",
-                    "nullable": true
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "format": "uri"
                   },
                   "openApiUrl": {
-                    "type": "string",
-                    "format": "uri",
-                    "nullable": true
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "format": "uri"
                   },
                   "statusPageUrl": {
-                    "type": "string",
-                    "format": "uri",
-                    "nullable": true
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "format": "uri"
                   },
                   "termsUrl": {
-                    "type": "string",
-                    "format": "uri",
-                    "nullable": true
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "format": "uri"
                   }
                 }
               },
@@ -5332,8 +5935,10 @@
                 "type": "object",
                 "properties": {
                   "https": {
-                    "type": "boolean",
-                    "nullable": true
+                    "type": [
+                      "boolean",
+                      "null"
+                    ]
                   },
                   "cors": {
                     "type": "string",
@@ -5366,8 +5971,10 @@
                     }
                   },
                   "openApiAvailable": {
-                    "type": "boolean",
-                    "nullable": true
+                    "type": [
+                      "boolean",
+                      "null"
+                    ]
                   }
                 }
               },
@@ -5419,9 +6026,11 @@
                       ]
                     },
                     "verifiedAt": {
-                      "type": "string",
-                      "format": "date-time",
-                      "nullable": true
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date-time"
                     }
                   }
                 }
@@ -5433,6 +6042,74 @@
               "trustScore": {
                 "$ref": "#/components/schemas/TrustScore",
                 "description": "Trust score with grade, summary and weighted evidence factors. Present on published APIs."
+              },
+              "featured": {
+                "type": "object",
+                "required": [
+                  "until",
+                  "headline",
+                  "blurb",
+                  "linkUrl"
+                ],
+                "description": "Featured placement metadata. Null values mean the API is not currently featured or the field is unset.",
+                "properties": {
+                  "until": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "format": "date-time",
+                    "description": "End of the featured placement, or null."
+                  },
+                  "headline": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Featured headline copy, or null."
+                  },
+                  "blurb": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Featured blurb copy, or null."
+                  },
+                  "linkUrl": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "format": "uri",
+                    "description": "Optional featured call-to-action URL, or null."
+                  }
+                }
+              },
+              "verified": {
+                "type": "object",
+                "required": [
+                  "at",
+                  "until"
+                ],
+                "description": "API-level manual claim verification window; distinct from the per-field verification table.",
+                "properties": {
+                  "at": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "format": "date-time",
+                    "description": "When the API claim was last verified, or null."
+                  },
+                  "until": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "format": "date-time",
+                    "description": "When the API claim verification expires, or null."
+                  }
+                }
               }
             }
           }
@@ -5516,16 +6193,22 @@
                 ]
               },
               "checkId": {
-                "type": "string",
-                "nullable": true
+                "type": [
+                  "string",
+                  "null"
+                ]
               },
               "pollUrl": {
-                "type": "string",
-                "nullable": true
+                "type": [
+                  "string",
+                  "null"
+                ]
               },
               "pollAfterMs": {
-                "type": "integer",
-                "nullable": true
+                "type": [
+                  "integer",
+                  "null"
+                ]
               },
               "health": {
                 "$ref": "#/components/schemas/ApiHealthSummary"
@@ -5534,13 +6217,17 @@
                 "$ref": "#/components/schemas/ApiHealthSummary"
               },
               "cooldownEndsAt": {
-                "type": "string",
-                "format": "date-time",
-                "nullable": true
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time"
               },
               "error": {
-                "type": "string",
-                "nullable": true
+                "type": [
+                  "string",
+                  "null"
+                ]
               }
             }
           }
@@ -5565,9 +6252,11 @@
             ]
           },
           "note": {
-            "type": "string",
-            "maxLength": 2000,
-            "nullable": true
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 2000
           }
         }
       },
@@ -5638,6 +6327,53 @@
           }
         }
       },
+      "ProjectEvidence": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "folderId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "apiId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "requirement": {
+            "type": "string"
+          },
+          "recordedValue": {
+            "type": "string"
+          },
+          "sourceUrl": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "observedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "Pagination": {
         "type": "object",
         "properties": {
@@ -5660,7 +6396,8 @@
         "required": [
           "score",
           "weight",
-          "label"
+          "label",
+          "known"
         ],
         "properties": {
           "score": {
@@ -5673,6 +6410,32 @@
           },
           "label": {
             "type": "string"
+          },
+          "known": {
+            "type": "boolean",
+            "description": "Whether verified evidence exists for this factor. Unknown factors score 0, are excluded from confidence, and their label is listed in trustScore.unknownFactors."
+          },
+          "source": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Record object or verification source that earned this factor (e.g. currentHealth.uptime30d, metadata.lastFetchedAt, api.updatedAt, fieldSources.pricing); null when no source is attached."
+          },
+          "observedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Dated observation timestamp of the evidence backing this factor; null when untraceable (such factors always have known=false)."
+          },
+          "revision": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Imported specification URL or revision for the OpenAPI factor; null for other factors or when no spec is recorded."
           }
         }
       },
@@ -5682,7 +6445,15 @@
           "score",
           "grade",
           "summary",
-          "factors"
+          "confidence",
+          "unknownFactors",
+          "factors",
+          "observedAt",
+          "evaluatedAt",
+          "validUntil",
+          "expired",
+          "modelVersion",
+          "snapshotId"
         ],
         "properties": {
           "score": {
@@ -5704,15 +6475,111 @@
             "type": "string"
           },
           "computedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Timestamp of the newest evidence on the record; stable for identical inputs (used for ETag stability)."
+          },
+          "confidence": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100,
+            "description": "Percentage of factor weight backed by verified evidence (0-100); the sum of weights of factors with known=true. 0 means no verified evidence."
+          },
+          "unknownFactors": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Labels of factors with no verified evidence (known=false); each missing label also appears in factors with known=false."
+          },
+          "evaluatedAt": {
             "type": "string",
             "format": "date-time",
-            "nullable": true
+            "description": "Instant the evidence was scored against (wall clock when served by the API)."
+          },
+          "validUntil": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When this evaluation stops being current: observedAt (or evaluatedAt when observedAt is null) plus 24 hours. expired becomes true after this instant."
+          },
+          "expired": {
+            "type": "boolean",
+            "description": "true when evaluatedAt is after validUntil, meaning the evidence supporting this score is older than 24 hours."
+          },
+          "modelVersion": {
+            "type": "string",
+            "description": "Trust scoring model version that produced this evaluation (e.g. reqistry-trust/v2)."
+          },
+          "snapshotId": {
+            "type": "string",
+            "description": "Deterministic identifier for this evaluation snapshot (hash of model version, score, grade, confidence, factors, observedAt and evaluatedAt); stable for identical evidence and usable for change detection."
+          },
+          "observedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Timestamp of the probe observation the evaluation used (currentHealth.lastCheckedAt); null when no probe observation exists."
           },
           "factors": {
             "type": "object",
             "additionalProperties": {
               "$ref": "#/components/schemas/TrustFactor"
             }
+          }
+        }
+      },
+      "AccessPlan": {
+        "type": "object",
+        "required": [
+          "tier",
+          "host",
+          "licenseScope",
+          "keyRequirement",
+          "quotaPeriod",
+          "sourceUrl"
+        ],
+        "properties": {
+          "tier": {
+            "type": "string"
+          },
+          "host": {
+            "type": "string"
+          },
+          "licenseScope": {
+            "type": "string",
+            "enum": [
+              "COMMERCIAL",
+              "NON_COMMERCIAL",
+              "UNKNOWN"
+            ]
+          },
+          "keyRequirement": {
+            "type": "string",
+            "enum": [
+              "NONE",
+              "OPTIONAL",
+              "REQUIRED",
+              "UNKNOWN"
+            ]
+          },
+          "quotaPeriod": {
+            "type": "string"
+          },
+          "sourceUrl": {
+            "type": "string",
+            "format": "uri"
+          },
+          "observedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
           }
         }
       },
@@ -5741,9 +6608,25 @@
           "pricingType": {
             "type": "string"
           },
+          "commercialUseAllowed": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Recorded commercial-use flag; null when not cataloged."
+          },
           "rateLimit": {
-            "type": "string",
-            "nullable": true
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "accessPlans": {
+            "type": "array",
+            "description": "Plan-scoped access claims with provider source URLs (#21). Empty when unknown.",
+            "items": {
+              "$ref": "#/components/schemas/AccessPlan"
+            }
           },
           "sdkLanguages": {
             "type": "array",
@@ -5752,31 +6635,41 @@
             }
           },
           "responseTimeMs": {
-            "type": "integer",
-            "nullable": true
+            "type": [
+              "integer",
+              "null"
+            ]
           },
           "uptime30d": {
-            "type": "number",
-            "nullable": true
+            "type": [
+              "number",
+              "null"
+            ]
           },
           "cors": {
             "type": "string"
           },
           "https": {
-            "type": "boolean",
-            "nullable": true
+            "type": [
+              "boolean",
+              "null"
+            ]
           },
           "openApiAvailable": {
             "type": "boolean"
           },
           "documentationUrl": {
-            "type": "string",
-            "nullable": true
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "lastVerifiedAt": {
-            "type": "string",
-            "format": "date-time",
-            "nullable": true
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
           }
         }
       },
@@ -5863,7 +6756,8 @@
               "approved",
               "rejected",
               "duplicate",
-              "spam"
+              "spam",
+              "changes_requested"
             ]
           },
           "rejectionReason": {
@@ -5872,6 +6766,13 @@
               "null"
             ],
             "description": "Populated only when status=rejected"
+          },
+          "changesRequested": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Contributor-facing change request note; populated only when status=changes_requested"
           },
           "reviewedAt": {
             "type": [
@@ -5983,7 +6884,8 @@
               "approved",
               "rejected",
               "duplicate",
-              "spam"
+              "spam",
+              "changes_requested"
             ]
           },
           "approvedApiId": {
@@ -6060,6 +6962,15 @@
           },
           "eventType": {
             "type": "string"
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "info",
+              "warning",
+              "critical"
+            ],
+            "description": "Severity bucket derived from the event type"
           },
           "title": {
             "type": "string"
